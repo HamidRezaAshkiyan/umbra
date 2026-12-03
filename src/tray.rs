@@ -10,6 +10,8 @@ pub enum TrayAction {
     SelectCustom { path: PathBuf, is_shader: bool },
     AddWallpaper,
     OpenFolder,
+    OpenLog,
+    ReattachDesktop,
     TogglePause,
     ToggleAutoPause,
     ToggleAutostart,
@@ -26,6 +28,8 @@ enum TrayActionKind {
     Custom { path: PathBuf, is_shader: bool },
     AddWallpaper,
     OpenFolder,
+    OpenLog,
+    ReattachDesktop,
     TogglePause,
     ToggleAutoPause,
     ToggleAutostart,
@@ -36,9 +40,13 @@ impl TrayController {
     pub fn new(config: &Config) -> Result<Self, String> {
         let icon = create_eclipse_icon()?;
         let (menu, actions) = build_menu(config);
+        let tooltip = format!(
+            "Umbra v{} — Minimal Wallpaper Engine",
+            env!("CARGO_PKG_VERSION")
+        );
 
         let tray = TrayIconBuilder::new()
-            .with_tooltip("Umbra — Minimal Wallpaper Engine")
+            .with_tooltip(&tooltip)
             .with_icon(icon)
             .with_menu(Box::new(menu))
             .build()
@@ -65,6 +73,8 @@ impl TrayController {
                     },
                     TrayActionKind::AddWallpaper => TrayAction::AddWallpaper,
                     TrayActionKind::OpenFolder => TrayAction::OpenFolder,
+                    TrayActionKind::OpenLog => TrayAction::OpenLog,
+                    TrayActionKind::ReattachDesktop => TrayAction::ReattachDesktop,
                     TrayActionKind::TogglePause => TrayAction::TogglePause,
                     TrayActionKind::ToggleAutoPause => TrayAction::ToggleAutoPause,
                     TrayActionKind::ToggleAutostart => TrayAction::ToggleAutostart,
@@ -80,6 +90,15 @@ impl TrayController {
 fn build_menu(config: &Config) -> (Menu, HashMap<MenuId, TrayActionKind>) {
     let menu = Menu::new();
     let mut actions = HashMap::new();
+
+    // Version header
+    let version_item = MenuItem::new(
+        format!("Umbra v{}", env!("CARGO_PKG_VERSION")),
+        false,
+        None,
+    );
+    let _ = menu.append(&version_item);
+    let _ = menu.append(&PredefinedMenuItem::separator());
 
     // Built-in animated dark themes
     for &theme in BuiltinTheme::ALL {
@@ -152,6 +171,18 @@ fn build_menu(config: &Config) -> (Menu, HashMap<MenuId, TrayActionKind>) {
         actions.insert(autostart_item.id().clone(), TrayActionKind::ToggleAutostart);
         let _ = menu.append(&autostart_item);
     }
+
+    let _ = menu.append(&PredefinedMenuItem::separator());
+
+    if cfg!(windows) {
+        let reattach_item = MenuItem::new("Re-attach to Desktop", true, None);
+        actions.insert(reattach_item.id().clone(), TrayActionKind::ReattachDesktop);
+        let _ = menu.append(&reattach_item);
+    }
+
+    let log_item = MenuItem::new("Open Diagnostic Log", true, None);
+    actions.insert(log_item.id().clone(), TrayActionKind::OpenLog);
+    let _ = menu.append(&log_item);
 
     let _ = menu.append(&PredefinedMenuItem::separator());
 

@@ -21,6 +21,20 @@ pub fn attach_to_desktop(window: &Window) {
     linux::attach_to_desktop(window);
 }
 
+/// Periodically verifies desktop attachment and Z-order (Windows only).
+/// Returns `true` if the window was re-attached or repaired.
+pub fn ensure_desktop_attachment(window: &Window) -> bool {
+    #[cfg(windows)]
+    {
+        windows::ensure_desktop_attachment(window)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        false
+    }
+}
+
 /// Returns true if a fullscreen or maximized foreground window is currently covering the desktop.
 pub fn is_desktop_occluded() -> bool {
     #[cfg(windows)]
@@ -68,6 +82,22 @@ pub fn open_folder(path: &Path) {
     #[cfg(windows)]
     {
         let _ = Command::new("explorer").arg(path).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open").arg(path).spawn();
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let _ = Command::new("xdg-open").arg(path).spawn();
+    }
+}
+
+/// Opens a file with the OS default viewer (e.g. Notepad on Windows).
+pub fn open_file(path: &Path) {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("notepad").arg(path).spawn();
     }
     #[cfg(target_os = "macos")]
     {

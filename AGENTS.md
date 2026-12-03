@@ -26,12 +26,13 @@ umbra/
 └── src/
     ├── main.rs                        # CLI parser, winit ApplicationHandler (UmbraApp), frame pacing & occlusion loop
     ├── config.rs                      # BuiltinTheme (4 themes), WallpaperSource, JSON Config & wallpapers dir
-    ├── renderer.rs                    # wgpu low-power adapter setup, shader/image pipelines, zero-GPU static mode
+    ├── log.rs                         # Lightweight file logger (umbra.log) for startup & attachment diagnostics
+    ├── renderer.rs                    # wgpu adapter fallback (HW → software/WARP), shader/image pipelines, zero-GPU static mode
     ├── shader.wgsl                    # Built-in WGSL shader (Obsidian Drift, Midnight Aurora, Carbon Ember, Void Mist)
-    ├── tray.rs                        # TrayController & TrayAction menu (themes, custom wallpapers, pause, autostart, quit)
+    ├── tray.rs                        # TrayController & TrayAction menu (version, themes, custom wallpapers, re-attach, log, quit)
     └── platform/
-        ├── mod.rs                     # Cross-platform facade (attach_to_desktop, is_desktop_occluded, autostart, open_folder)
-        ├── windows.rs                 # Progman/WorkerW desktop attachment, multi-monitor span, occlusion check, Registry Run key
+        ├── mod.rs                     # Cross-platform facade (attach_to_desktop, ensure_desktop_attachment, occlusion, autostart, open_folder/file)
+        ├── windows.rs                 # Classic WorkerW & Win11 24H2+ raised desktop attachment, watchdog, occlusion check, Registry Run key
         ├── macos.rs                   # NSWindow desktop-level attachment via objc2
         └── linux.rs                   # Desktop window hints/positioning
 ```

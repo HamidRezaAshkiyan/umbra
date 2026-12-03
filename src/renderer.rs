@@ -1,4 +1,5 @@
 use crate::config::{BuiltinTheme, WallpaperSource};
+use crate::log;
 use bytemuck::{Pod, Zeroable};
 use std::fs;
 use std::path::Path;
@@ -41,33 +42,74 @@ impl Renderer {
         let width = size.width.max(1);
         let height = size.height.max(1);
 
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::PRIMARY,
-            ..Default::default()
-        });
+        // Try GPU backends in order of preference, falling back to secondary backends (e.g. GL)
+        // and finally a software/WARP adapter so locked-down corporate laptops and VMs still work.
+        let attempts: &[(wgpu::Backends, bool, &str)] = &[
+            (wgpu::Backends::PRIMARY, false, "primary-hw"),
+            (wgpu::Backends::all(), false, "all-hw"),
+            (wgpu::Backends::all(), true, "software-fallback"),
+        ];
 
-        let surface = instance
-            .create_surface(window)
-            .map_err(|e| format!("Failed to create GPU surface: {e}"))?;
+        let mut init_ok = None;
+        let mut last_err = String::new();
 
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::LowPower,
-            compatible_surface: Some(&surface),
-            force_fallback_adapter: false,
-        }))
-        .ok_or_else(|| "No suitable GPU adapter found".to_string())?;
+        for &(backends, force_fallback, label) in attempts {
+            let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                backends,
+                ..Default::default()
+            });
 
-        let (device, queue) = pollster::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
-                label: Some("umbra-device"),
-                required_features: wgpu::Features::empty(),
-                required_limits: wgpu::Limits::downlevel_webgl2_defaults()
-                    .using_resolution(adapter.limits()),
-                memory_hints: wgpu::MemoryHints::MemoryUsage,
-            },
-            None,
-        ))
-        .map_err(|e| format!("Failed to request GPU device: {e}"))?;
+            let surface = match instance.create_surface(Arc::clone(&window)) {
+                Ok(s) => s,
+                Err(e) => {
+                    last_err = format!("create_surface({label}) failed: {e}");
+                    log::warn(&last_err);
+                    continue;
+                }
+            };
+
+            let Some(adapter) = pollster::block_on(instance.request_adapter(
+                &wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::LowPower,
+                    compatible_surface: Some(&surface),
+                    force_fallback_adapter: force_fallback,
+                },
+            )) else {
+                last_err = format!("request_adapter({label}) returned None");
+                log::warn(&last_err);
+                continue;
+            };
+
+            let info = adapter.get_info();
+            log::info(&format!(
+                "Selected GPU adapter ({label}): name='{}', backend={:?}, type={:?}",
+                info.name, info.backend, info.device_type
+            ));
+
+            match pollster::block_on(adapter.request_device(
+                &wgpu::DeviceDescriptor {
+                    label: Some("umbra-device"),
+                    required_features: wgpu::Features::empty(),
+                    required_limits: wgpu::Limits::downlevel_webgl2_defaults()
+                        .using_resolution(adapter.limits()),
+                    memory_hints: wgpu::MemoryHints::MemoryUsage,
+                },
+                None,
+            )) {
+                Ok((device, queue)) => {
+                    init_ok = Some((surface, adapter, device, queue));
+                    break;
+                }
+                Err(e) => {
+                    last_err = format!("request_device({label}) failed: {e}");
+                    log::warn(&last_err);
+                }
+            }
+        }
+
+        let (surface, adapter, device, queue) = init_ok.ok_or_else(|| {
+            format!("No suitable GPU adapter/device found (last error: {last_err})")
+        })?;
 
         let caps = surface.get_capabilities(&adapter);
         let format = caps

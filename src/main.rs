@@ -4,6 +4,7 @@
 )]
 
 mod config;
+mod log;
 mod platform;
 mod renderer;
 mod tray;
@@ -28,6 +29,7 @@ struct CliArgs {
     speed: Option<f32>,
     windowed: bool,
     list: bool,
+    version: bool,
     help: bool,
 }
 
@@ -37,6 +39,7 @@ fn parse_args() -> CliArgs {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "-h" | "--help" => cli.help = true,
+            "-v" | "-V" | "--version" => cli.version = true,
             "--list" => cli.list = true,
             "--windowed" => cli.windowed = true,
             "--theme" | "-t" => {
@@ -71,7 +74,7 @@ fn parse_args() -> CliArgs {
 
 fn print_help() {
     println!(
-        "Umbra — Ultra-minimal animated dark wallpaper engine
+        "Umbra v{} — Ultra-minimal animated dark wallpaper engine
 
 USAGE:
     umbra [OPTIONS]
@@ -83,8 +86,14 @@ OPTIONS:
         --speed <FLOAT>       Animation speed multiplier (default: 1.0)
         --windowed            Run in a normal preview window instead of attaching to desktop
         --list                List built-in themes and installed custom wallpapers
-    -h, --help                Show this help message"
+    -V, --version             Show version information
+    -h, --help                Show this help message",
+        env!("CARGO_PKG_VERSION")
     );
+}
+
+fn print_version() {
+    println!("umbra {}", env!("CARGO_PKG_VERSION"));
 }
 
 fn print_list() {
@@ -115,6 +124,7 @@ struct UmbraApp {
     last_tick: Instant,
     next_frame: Instant,
     last_occlusion_check: Instant,
+    last_attachment_check: Instant,
     occluded: bool,
     needs_redraw: bool,
 }
@@ -133,6 +143,7 @@ impl UmbraApp {
             last_tick: now,
             next_frame: now,
             last_occlusion_check: now,
+            last_attachment_check: now,
             occluded: false,
             needs_redraw: true,
         }
@@ -194,6 +205,22 @@ impl UmbraApp {
                 }
                 TrayAction::OpenFolder => {
                     platform::open_folder(&Config::wallpapers_dir());
+                }
+                TrayAction::OpenLog => {
+                    platform::open_file(&Config::log_path());
+                }
+                TrayAction::ReattachDesktop => {
+                    if !self.windowed {
+                        if let Some(window) = &self.window {
+                            log::info("Manual re-attach requested from tray");
+                            platform::attach_to_desktop(window);
+                            let size = window.inner_size();
+                            if let Some(renderer) = &mut self.renderer {
+                                renderer.resize(size.width, size.height);
+                            }
+                            self.needs_redraw = true;
+                        }
+                    }
                 }
                 TrayAction::TogglePause => {
                     self.config.paused = !self.config.paused;
@@ -258,7 +285,7 @@ impl ApplicationHandler for UmbraApp {
                 self.renderer = Some(renderer);
             }
             Err(e) => {
-                eprintln!("Umbra renderer initialization failed: {e}");
+                log::error(&format!("Umbra renderer initialization failed: {e}"));
                 event_loop.exit();
                 return;
             }
@@ -267,7 +294,7 @@ impl ApplicationHandler for UmbraApp {
         if self.tray.is_none() {
             match TrayController::new(&self.config) {
                 Ok(tray) => self.tray = Some(tray),
-                Err(e) => eprintln!("Tray icon unavailable: {e}"),
+                Err(e) => log::warn(&format!("Tray icon unavailable: {e}")),
             }
         }
 
@@ -318,6 +345,23 @@ impl ApplicationHandler for UmbraApp {
             self.last_occlusion_check = now;
         }
 
+        // Periodically verify Windows desktop attachment & Z-order (handles GPO wallpaper
+        // refreshes, Explorer restarts, lock/unlock, and display changes).
+        if !self.windowed
+            && now.duration_since(self.last_attachment_check) >= Duration::from_secs(3)
+        {
+            self.last_attachment_check = now;
+            if let Some(window) = &self.window {
+                if platform::ensure_desktop_attachment(window) {
+                    let size = window.inner_size();
+                    if let Some(renderer) = &mut self.renderer {
+                        renderer.resize(size.width, size.height);
+                    }
+                    self.needs_redraw = true;
+                }
+            }
+        }
+
         let actively_animating =
             self.is_animated() && !self.config.paused && !(self.config.auto_pause && self.occluded);
 
@@ -352,10 +396,16 @@ fn main() {
         print_help();
         return;
     }
+    if cli.version {
+        print_version();
+        return;
+    }
     if cli.list {
         print_list();
         return;
     }
+
+    log::init();
 
     let mut config = Config::load();
     let mut dirty = false;

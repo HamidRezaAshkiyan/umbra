@@ -136,6 +136,10 @@ impl Config {
         Self::config_dir().join("config.json")
     }
 
+    pub fn log_path() -> PathBuf {
+        Self::config_dir().join("umbra.log")
+    }
+
     pub fn load() -> Self {
         let path = Self::config_path();
         if let Ok(raw) = fs::read_to_string(&path) {

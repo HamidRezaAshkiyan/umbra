@@ -10,6 +10,7 @@ pub enum BuiltinTheme {
     MidnightAurora,
     CarbonEmber,
     VoidMist,
+    EclipseHorizon,
 }
 
 impl BuiltinTheme {
@@ -18,6 +19,7 @@ impl BuiltinTheme {
         BuiltinTheme::MidnightAurora,
         BuiltinTheme::CarbonEmber,
         BuiltinTheme::VoidMist,
+        BuiltinTheme::EclipseHorizon,
     ];
 
     pub fn id(self) -> &'static str {
@@ -26,6 +28,7 @@ impl BuiltinTheme {
             Self::MidnightAurora => "midnight-aurora",
             Self::CarbonEmber => "carbon-ember",
             Self::VoidMist => "void-mist",
+            Self::EclipseHorizon => "eclipse-horizon",
         }
     }
 
@@ -35,6 +38,7 @@ impl BuiltinTheme {
             Self::MidnightAurora => "Midnight Aurora",
             Self::CarbonEmber => "Carbon Ember",
             Self::VoidMist => "Void Mist",
+            Self::EclipseHorizon => "Eclipse Horizon",
         }
     }
 
@@ -44,6 +48,7 @@ impl BuiltinTheme {
             Self::MidnightAurora => 1,
             Self::CarbonEmber => 2,
             Self::VoidMist => 3,
+            Self::EclipseHorizon => 4,
         }
     }
 

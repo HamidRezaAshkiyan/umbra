@@ -80,7 +80,7 @@ USAGE:
     umbra [OPTIONS]
 
 OPTIONS:
-    -t, --theme <NAME>        Built-in dark theme (obsidian-drift, midnight-aurora, carbon-ember, void-mist)
+    -t, --theme <NAME>        Built-in dark theme (obsidian-drift, midnight-aurora, carbon-ember, void-mist, eclipse-horizon)
     -w, --wallpaper <PATH>    Add and activate a custom image (.png/.jpg/.webp/.bmp) or .wgsl shader
         --fps <N>             Target FPS for animated themes (default: 24)
         --speed <FLOAT>       Animation speed multiplier (default: 1.0)

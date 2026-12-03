@@ -2,7 +2,7 @@
 
 ## Overview
 
-**Umbra** is an ultra-minimal, native animated dark wallpaper engine built in Rust + `wgpu`. Designed primarily for **Windows** (including restricted environments where system wallpaper settings are locked) while also supporting **macOS** and **Linux**, it renders a single GPU full-screen triangle shader (4 built-in anti-banded dark themes or custom `.wgsl` shaders) or a static image texture (entering zero-GPU idle mode after the first draw) behind desktop icons, controlled via a minimal system tray menu and CLI flags.
+**Umbra** is an ultra-minimal, native animated dark wallpaper engine built in Rust + `wgpu`. Designed primarily for **Windows** (including restricted environments where system wallpaper settings are locked) while also supporting **macOS** and **Linux**, it renders a single GPU full-screen triangle shader (5 built-in anti-banded dark themes or custom `.wgsl` shaders) or a static image texture (entering zero-GPU idle mode after the first draw) behind desktop icons, controlled via a minimal system tray menu and CLI flags.
 
 ## Tech Stack & Requirements
 
@@ -25,10 +25,10 @@ umbra/
 │   └── render_previews.rs             # Offscreen wgpu preview generator for built-in theme assets
 └── src/
     ├── main.rs                        # CLI parser, winit ApplicationHandler (UmbraApp), frame pacing & occlusion loop
-    ├── config.rs                      # BuiltinTheme (4 themes), WallpaperSource, JSON Config & wallpapers dir
+    ├── config.rs                      # BuiltinTheme (5 themes), WallpaperSource, JSON Config & wallpapers dir
     ├── log.rs                         # Lightweight file logger (umbra.log) for startup & attachment diagnostics
     ├── renderer.rs                    # wgpu adapter fallback (HW → software/WARP), shader/image pipelines, zero-GPU static mode
-    ├── shader.wgsl                    # Built-in WGSL shader (Obsidian Drift, Midnight Aurora, Carbon Ember, Void Mist)
+    ├── shader.wgsl                    # Built-in WGSL shader (Obsidian Drift, Midnight Aurora, Carbon Ember, Void Mist, Eclipse Horizon)
     ├── tray.rs                        # TrayController & TrayAction menu (version, themes, custom wallpapers, re-attach, log, quit)
     └── platform/
         ├── mod.rs                     # Cross-platform facade (attach_to_desktop, ensure_desktop_attachment, occlusion, autostart, open_folder/file)

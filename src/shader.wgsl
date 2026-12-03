@@ -152,6 +152,52 @@ fn theme_void_mist(uv: vec2<f32>, aspect: f32, t: f32) -> vec3<f32> {
     return col * vig;
 }
 
+// Theme 4: Eclipse Horizon — pitch-dark umbra core with a slow breathing silver-violet corona
+fn theme_eclipse_horizon(uv: vec2<f32>, aspect: f32, t: f32) -> vec3<f32> {
+    let center = vec2<f32>(
+        sin(t * 0.06) * 0.05 * aspect,
+        cos(t * 0.045) * 0.035 - 0.02
+    );
+    let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5) - center;
+    let r = length(p);
+    let angle = atan2(p.y, p.x);
+
+    // Slowly flowing corona filaments around the umbra ring
+    let radial_dir = p / max(r, 0.001);
+    let flow = fbm(radial_dir * 2.2 + vec2<f32>(t * 0.04, -t * 0.03));
+    let breath = 0.255 + 0.010 * sin(t * 0.18);
+
+    // Razor-soft corona ring right outside the dark eclipse disc
+    let dist_from_ring = r - breath;
+    let ring = exp(-pow(dist_from_ring * 15.0, 2.0)) * (0.65 + 0.55 * flow);
+    let outer_halo = exp(-max(dist_from_ring, 0.0) * 4.2) * smoothstep(breath - 0.02, breath + 0.03, r);
+    // Subtle directional crescent highlight that drifts slowly around the rim
+    let crescent = 0.55 + 0.45 * cos(angle - t * 0.09 + 0.8);
+
+    // Deep pitch-black umbra disc interior
+    let core_mask = smoothstep(breath - 0.018, breath + 0.012, r);
+
+    // Base cosmic obsidian + faint deep horizon glow
+    let horizon = exp(-pow((uv.y - 0.88) * 2.6, 2.0));
+    var col = vec3<f32>(0.011, 0.013, 0.021);
+    col += vec3<f32>(0.018, 0.020, 0.036) * horizon * (0.7 + 0.3 * flow);
+
+    // Silver-violet & cool-indigo corona glow
+    let corona_col = mix(
+        vec3<f32>(0.055, 0.062, 0.115),
+        vec3<f32>(0.115, 0.125, 0.185),
+        crescent
+    );
+    col += corona_col * ring * 0.85;
+    col += vec3<f32>(0.036, 0.034, 0.072) * outer_halo * (0.55 + 0.45 * flow) * crescent;
+
+    // Keep the eclipse core near-OLED black
+    col = mix(vec3<f32>(0.006, 0.007, 0.011), col, core_mask);
+
+    let vig = 1.0 - 0.28 * dot(uv - 0.5, uv - 0.5);
+    return col * vig;
+}
+
 // Custom image wallpaper with aspect-fill (cover) scaling
 fn sample_custom_image(uv: vec2<f32>, screen_aspect: f32, img_aspect: f32) -> vec3<f32> {
     var tex_uv = uv;
@@ -178,6 +224,8 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
         col = theme_carbon_ember(in.uv, aspect, u.time);
     } else if (u.theme_id == 3u) {
         col = theme_void_mist(in.uv, aspect, u.time);
+    } else if (u.theme_id == 4u) {
+        col = theme_eclipse_horizon(in.uv, aspect, u.time);
     } else {
         col = theme_obsidian_drift(in.uv, aspect, u.time);
     }

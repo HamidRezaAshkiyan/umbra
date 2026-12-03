@@ -275,12 +275,13 @@ fn main() {
 
     fs::create_dir_all("assets").unwrap();
 
-    // Render all 4 built-in themes at 960x540
+    // Render all 5 built-in themes at 960x540
     let themes = [
         (0u32, 6.0f32, "assets/obsidian-drift.png"),
         (1u32, 8.5f32, "assets/midnight-aurora.png"),
         (2u32, 5.2f32, "assets/carbon-ember.png"),
         (3u32, 12.0f32, "assets/void-mist.png"),
+        (4u32, 7.5f32, "assets/eclipse-horizon.png"),
     ];
     for (id, t, path) in themes {
         render_frame(

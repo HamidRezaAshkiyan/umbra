@@ -1,6 +1,6 @@
 [package]
 name = "umbra"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Ultra-minimal, lightweight animated dark wallpaper engine for Windows, macOS, and Linux"
 license = "MIT"

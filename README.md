@@ -16,13 +16,19 @@ Designed primarily for **Windows** (including setups where changing the system w
 | **Carbon Ember** | **Void Mist** |
 | ![Carbon Ember](assets/carbon-ember.png) | ![Void Mist](assets/void-mist.png) |
 
+<p align="center">
+  <strong>Eclipse Horizon</strong><br />
+  <img src="assets/eclipse-horizon.png" alt="Eclipse Horizon" width="480" />
+</p>
+
 ## Features
 
-- **4 subtle animated dark themes** built-in (with anti-banding dithering for dark displays):
+- **5 subtle animated dark themes** built-in (with anti-banding dithering for dark displays):
   - **Obsidian Drift** — silky, slow-moving deep obsidian & slate gradient
   - **Midnight Aurora** — subtle undulating dark indigo & deep-teal veil
   - **Carbon Ember** — minimal warm charcoal with a faint slow umber glow
   - **Void Mist** — near-OLED dark monochrome drifting fog
+  - **Eclipse Horizon** — pitch-dark umbra core with a slow breathing silver-violet corona
 - **Custom wallpapers**:
   - Add any `.png`, `.jpg`, `.jpeg`, `.webp`, or `.bmp` image via the system tray (**Add Wallpaper...**) or CLI (`--wallpaper <path>`)
   - Static images render once and enter **zero-GPU idle mode**
